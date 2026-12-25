@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Posonjit Store</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:#fff;color:#1d2a1f;padding-bottom:90px}
+header{background:#f2b705;padding:28px 16px;text-align:center}
+h1{margin:0;font:700 clamp(2.2rem,10vw,4rem) Georgia,serif;color:#14532d}
+header p{margin:6px 0 14px}
+main{max-width:720px;margin:auto;padding:0 16px}
+h2{color:#14532d;border-bottom:3px solid #f2b705;padding-bottom:4px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #ddd}
+.item small{display:block;color:#555}
+.qty{display:flex;align-items:center;gap:10px}
+.qty b{min-width:20px;text-align:center}
+button,.btn{font:inherit;font-weight:600;border:0;border-radius:8px;background:#14532d;color:#fff;padding:10px 16px;cursor:pointer;text-decoration:none;display:inline-block}
+input,textarea{width:100%;font:inherit;padding:10px;margin-bottom:8px;border:1px solid #999;border-radius:8px}
+footer{position:fixed;bottom:0;left:0;right:0;background:#14532d;color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+footer button{background:#f2b705;color:#1d2a1f}
+</style>
+</head>
+<body>
+<header>
+  <h1>Posonjit Store</h1>
+  <p>Choose your items and send one order on WhatsApp.</p>
+  <a class="btn" href="https://maps.app.goo.gl/MNiEMUcrGKx46gN67" target="_blank" rel="noopener">📍 Find our shop on Google Maps</a>
+</header>
+<main>
+  <div id="list"></div>
+  <h2>Your details</h2>
+  <input id="name" placeholder="Your name">
+  <textarea id="addr" rows="2" placeholder="Address, or write “I will pick up”"></textarea>
+</main>
+<footer>
+  <span id="sum">No items selected</span>
+  <button onclick="order()">Order on WhatsApp</button>
+</footer>
+<script>
+// 1. Your WhatsApp number: 91 followed by 10 digits
+const PHONE = "91XXXXXXXXXX";
+
+// 2. Your items: [category, name, unit, price]. Use 0 if price is not set.
+const ITEMS = [
+ ["Mustard oil","Mustard oil","1 litre",0],
+ ["Mustard oil","Mustard oil","500 ml",0],
+ ["Rice","Regular rice","1 kg",0],
+ ["Rice","Joha rice","1 kg",0],
+ ["Grains and dal","Masoor dal","1 kg",0],
+ ["Grains and dal","Moong dal","1 kg",0],
+ ["Grains and dal","Atta (wheat flour)","1 kg",0],
+ ["Snacks","Biscuits","1 packet",0],
+ ["Snacks","Namkeen","1 packet",0],
+ ["Snacks","Chips","1 packet",0]
+];
+const qty = ITEMS.map(() => 0);
+const $ = id => document.getElementById(id);
+let last = "";
+
+ITEMS.forEach(([cat,name,unit,price], i) => {
+  if (cat !== last) { $("list").innerHTML += `<h2>${cat}</h2>`; last = cat; }
+  $("list").innerHTML += `<div class="item">
+    <div>${name}<small>${unit}, ${price ? "₹" + price : "ask price"}</small></div>
+    <div class="qty"><button onclick="change(${i},-1)" aria-label="Remove one ${name}">−</button><b id="q${i}">0</b><button onclick="change(${i},1)" aria-label="Add one ${name}">+</button></div>
+  </div>`;
+});
+
+function change(i, d) {
+  qty[i] = Math.max(0, qty[i] + d);
+  $("q" + i).textContent = qty[i];
+  $("sum").textContent = summary();
+}
+function summary() {
+  let count = 0, total = 0, unknown = false;
+  ITEMS.forEach((it, i) => {
+    count += qty[i];
+    total += qty[i] * it[3];
+    if (qty[i] && !it[3]) unknown = true;
+  });
+  if (!count) return "No items selected";
+  return `${count} item(s)` + (unknown ? "" : `, ₹${total}`);
+}
+function order() {
+  const lines = ITEMS.map((it, i) => qty[i] ? `${it[1]} (${it[2]}) x ${qty[i]}` : "").filter(Boolean);
+  if (!lines.length) return alert("Please add at least one item.");
+  if (PHONE.includes("X")) return alert("Shop owner: add your WhatsApp number in the file first.");
+  const msg = `Order for Posonjit Store\n${lines.join("\n")}\n${summary()}\nName: ${$("name").value}\nAddress: ${$("addr").value}`;
+  window.open(`https://wa.me/${PHONE}?text=${encodeURIComponent(msg)}`, "_blank");
+}
+</script>
+</body>
+</html>
