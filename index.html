@@ -50,28 +50,25 @@ footer{position:fixed;left:0;right:0;bottom:0;background:#0d5c43;color:#fff;padd
   <input id="name" placeholder="Your name">
   <textarea id="addr" rows="2" placeholder="Address, or write “I will pick up”"></textarea>
 </div>
-<footer><span id="sum">No items selected</span><button class="lime" onclick="order()">Order on WhatsApp</button></footer>
+<footer><span id="sum">No items selected</span><button class="lime" onclick="openCart()">🛒 View cart</button></footer>
+<dialog id="cart" style="width:min(440px,92vw);border:0;border-radius:16px;padding:18px">
+  <h2 style="margin-top:0">Your cart</h2>
+  <div id="rows"></div>
+  <p id="total" style="font-weight:800"></p>
+  <button class="lime" onclick="order()">Order on WhatsApp</button>
+  <button class="lime" style="background:#eee" onclick="$('cart').close()">Add more items</button>
+</dialog>
 <script>
 const PHONE = "919365855284";
 // [category, name, quantity, price (0 = ask), picture, photo file (optional, e.g. "oil.jpg")]
 const ITEMS = [
- ["Mustard oil","Mustard oil","1 litre",120,"🛢️"],
- ["Mustard oil","Mustard oil","500 ml",0,"🛢️"],
- ["Rice","Regular rice","1 kg",0,"🍚"],
- ["Rice","Joha rice","1 kg",0,"🍚"],
- ["Grains","Masoor dal","1 kg",0,"🫘"],
- ["Grains","Moong dal","1 kg",0,"🫘"],
- ["Grains","Atta","1 kg",0,"🌾"],
- ["Snacks","Biscuits","1 packet",0,"🍪"],
- ["Snacks","Namkeen","1 packet",0,"🥨"],
- ["Snacks","Chips","1 packet",0,"🍟"],
- ["Drinks and tea","Cold drink","750 ml",0,"🥤"],
- ["Drinks and tea","Tea leaves","250 g",0,"🍵"],
- ["Spices","Salt","1 kg",0,"🧂"],
- ["Spices","Turmeric powder","100 g",0,"🟡"],
- ["Spices","Chilli powder","100 g",0,"🌶️"],
- ["Household","Bathing soap","1 piece",0,"🧼"],
- ["Household","Washing powder","500 g",0,"🧺"]
+ ["Eggs","Egg","1 piece",10,"🥚"],
+ ["Mustard oil","Mustard oil","1 litre",170,"🛢️"],
+ ["Biscuits","Biscuits","₹5 pack",5,"🍪"],
+ ["Biscuits","Biscuits","₹10 pack",10,"🍪"],
+ ["Biscuits","Biscuits","₹20 pack",20,"🍪"],
+ ["Sweets","Sweets","₹5",5,"🍬"],
+ ["Sweets","Sweets","₹10",10,"🍬"]
 ];
 const qty = ITEMS.map(() => 0), $ = id => document.getElementById(id);
 let cat = "All";
@@ -81,7 +78,7 @@ function show() {
   $("grid").innerHTML = ITEMS.map(([c,n,u,p,e,f], i) =>
     (cat !== "All" && c !== cat) || !n.toLowerCase().includes(q) ? "" :
     `<div class="card"><div class="pic"><img src="${f || n.toLowerCase().replaceAll(" ", "-") + ".jpg"}" alt="${n}" onerror="this.replaceWith('${e}')"></div><b>${n}</b><small>${u}</small><div class="price">${p ? "₹" + p : "Ask price"}</div>
-    <div class="add ${qty[i] ? "on" : ""}">${qty[i] ? `<button onclick="change(${i},-1)" aria-label="Remove ${n}">−</button><b>${qty[i]}</b>` : ""}<button onclick="change(${i},1)" aria-label="Add ${n}">+</button></div></div>`).join("") || "<p>No item found. Try another word.</p>";
+    <div class="add ${qty[i] ? "on" : ""}">${qty[i] ? `<button onclick="change(${i},-1)" aria-label="Remove ${n}">−</button><b>${qty[i]}</b>` : ""}<button onclick="change(${i},1)" aria-label="Add ${n}">+</button></div></div>`).join("") || (ITEMS.length ? "<p>No item found. Try another word.</p>" : "<p>Items coming soon.</p>");
 }
 function summary() {
   const count = qty.reduce((a, b) => a + b, 0);
@@ -89,7 +86,12 @@ function summary() {
   const unknown = ITEMS.some((it, i) => qty[i] && !it[3]);
   return `${count} item(s)` + (unknown ? "" : `, ₹${ITEMS.reduce((t, it, i) => t + qty[i] * it[3], 0)}`);
 }
-function change(i, d) { qty[i] = Math.max(0, qty[i] + d); $("sum").textContent = summary(); show(); }
+function drawCart() {
+  $("rows").innerHTML = ITEMS.map(([c,n,u,p], i) => qty[i] ? `<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><span style="flex:1">${n} (${u})${p ? ", ₹" + p * qty[i] : ""}</span><button class="lime" onclick="change(${i},-1)" aria-label="Remove one ${n}">−</button><b>${qty[i]}</b><button class="lime" onclick="change(${i},1)" aria-label="Add one ${n}">+</button></div>` : "").join("") || "<p>Your cart is empty. Add items with +.</p>";
+  $("total").textContent = summary();
+}
+function openCart() { drawCart(); $("cart").showModal(); }
+function change(i, d) { qty[i] = Math.max(0, qty[i] + d); $("sum").textContent = summary(); show(); drawCart(); }
 function order() {
   const lines = ITEMS.map((it, i) => qty[i] ? `${it[1]} (${it[2]}) x ${qty[i]}` : "").filter(Boolean);
   if (!lines.length) return alert("Please add at least one item.");
