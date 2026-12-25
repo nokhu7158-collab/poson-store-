@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Posonjit Store</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:#f6f7f4;color:#14241c;padding-bottom:90px}
+.wrap{max-width:1000px;margin:auto;padding:0 14px}
+nav{background:#0d5c43;color:#fff;border-radius:14px;margin-top:12px;padding:12px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+nav b{font-size:1.3rem}
+input,textarea{font:inherit;padding:10px 14px;border:1px solid #ccd5cf;border-radius:10px;width:100%}
+nav input{flex:1;min-width:140px;width:auto}
+a.btn,.lime{font:inherit;font-weight:700;background:#c5f36b;color:#0d3b2b;border:0;border-radius:10px;padding:10px 16px;text-decoration:none;cursor:pointer;display:inline-block}
+.hero{background:#0d5c43;color:#fff;border-radius:18px;margin-top:12px;padding:28px 22px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.hero h1{margin:0 0 8px;font-size:clamp(1.6rem,6vw,2.8rem)}
+.hero span{font-size:clamp(3rem,14vw,7rem)}
+.cats{display:flex;gap:10px;overflow-x:auto;padding:16px 0}
+.cats button{flex:0 0 auto;background:#fff;border:2px solid transparent;border-radius:12px;padding:12px 16px;font:inherit;font-weight:600;cursor:pointer}
+.cats button.on{border-color:#0d5c43;background:#eaf7d4}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.card{background:#fff;border-radius:14px;padding:12px;text-align:center;display:flex;flex-direction:column;gap:4px}
+.pic{height:90px;font-size:4rem;display:flex;align-items:center;justify-content:center}
+.pic img{max-width:100%;max-height:90px}
+.card small{color:#667}
+.price{font-size:1.3rem;font-weight:800}
+.add{margin-top:auto;background:#f0f2ee;border-radius:10px;display:flex;justify-content:space-around;align-items:center;min-height:42px}
+.add.on{background:#c5f36b}
+.add button{font-size:1.4rem;background:none;border:0;cursor:pointer;flex:1;padding:6px}
+iframe{width:100%;height:260px;border:0;border-radius:14px}
+textarea{margin-top:8px}
+footer{position:fixed;left:0;right:0;bottom:0;background:#0d5c43;color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav><b>Posonjit Store</b><input id="search" placeholder="Search items" oninput="show()"><a class="btn" href="tel:+919365855284">📞 Call</a></nav>
+  <section class="hero">
+    <div><h1>Your daily grocery, in one order</h1><p>Pick your items and send the list on WhatsApp.</p><a class="btn" href="#shop">Shop now</a></div>
+    <span>🛒</span>
+  </section>
+  <div class="cats" id="cats"></div>
+  <h2 id="shop">You might need</h2>
+  <div class="grid" id="grid"></div>
+  <h2>Visit our shop</h2>
+  <iframe title="Map of Posonjit Store" src="https://maps.google.com/maps?q=26.7601703,91.6778532&z=15&output=embed" loading="lazy"></iframe>
+  <p><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=26.7601703,91.6778532" target="_blank" rel="noopener">Get directions</a> <a class="btn" href="https://maps.app.goo.gl/7Ys3e8rWQH1Dm77g7" target="_blank" rel="noopener">Open exact location</a></p>
+  <h2>Your details</h2>
+  <input id="name" placeholder="Your name">
+  <textarea id="addr" rows="2" placeholder="Address, or write “I will pick up”"></textarea>
+</div>
+<footer><span id="sum">No items selected</span><button class="lime" onclick="order()">Order on WhatsApp</button></footer>
+<script>
+const PHONE = "919365855284";
+// [category, name, quantity, price (0 = ask), picture, photo file (optional, e.g. "oil.jpg")]
+const ITEMS = [
+ ["Mustard oil","Mustard oil","1 litre",120,"🛢️"],
+ ["Mustard oil","Mustard oil","500 ml",0,"🛢️"],
+ ["Rice","Regular rice","1 kg",0,"🍚"],
+ ["Rice","Joha rice","1 kg",0,"🍚"],
+ ["Grains","Masoor dal","1 kg",0,"🫘"],
+ ["Grains","Moong dal","1 kg",0,"🫘"],
+ ["Grains","Atta","1 kg",0,"🌾"],
+ ["Snacks","Biscuits","1 packet",0,"🍪"],
+ ["Snacks","Namkeen","1 packet",0,"🥨"],
+ ["Snacks","Chips","1 packet",0,"🍟"],
+ ["Drinks and tea","Cold drink","750 ml",0,"🥤"],
+ ["Drinks and tea","Tea leaves","250 g",0,"🍵"],
+ ["Spices","Salt","1 kg",0,"🧂"],
+ ["Spices","Turmeric powder","100 g",0,"🟡"],
+ ["Spices","Chilli powder","100 g",0,"🌶️"],
+ ["Household","Bathing soap","1 piece",0,"🧼"],
+ ["Household","Washing powder","500 g",0,"🧺"]
+];
+const qty = ITEMS.map(() => 0), $ = id => document.getElementById(id);
+let cat = "All";
+function show() {
+  const q = $("search").value.toLowerCase();
+  $("cats").innerHTML = ["All", ...new Set(ITEMS.map(i => i[0]))].map(c => `<button class="${c === cat ? "on" : ""}" onclick="cat='${c}';show()">${c}</button>`).join("");
+  $("grid").innerHTML = ITEMS.map(([c,n,u,p,e,f], i) =>
+    (cat !== "All" && c !== cat) || !n.toLowerCase().includes(q) ? "" :
+    `<div class="card"><div class="pic"><img src="${f || n.toLowerCase().replaceAll(" ", "-") + ".jpg"}" alt="${n}" onerror="this.replaceWith('${e}')"></div><b>${n}</b><small>${u}</small><div class="price">${p ? "₹" + p : "Ask price"}</div>
+    <div class="add ${qty[i] ? "on" : ""}">${qty[i] ? `<button onclick="change(${i},-1)" aria-label="Remove ${n}">−</button><b>${qty[i]}</b>` : ""}<button onclick="change(${i},1)" aria-label="Add ${n}">+</button></div></div>`).join("") || "<p>No item found. Try another word.</p>";
+}
+function summary() {
+  const count = qty.reduce((a, b) => a + b, 0);
+  if (!count) return "No items selected";
+  const unknown = ITEMS.some((it, i) => qty[i] && !it[3]);
+  return `${count} item(s)` + (unknown ? "" : `, ₹${ITEMS.reduce((t, it, i) => t + qty[i] * it[3], 0)}`);
+}
+function change(i, d) { qty[i] = Math.max(0, qty[i] + d); $("sum").textContent = summary(); show(); }
+function order() {
+  const lines = ITEMS.map((it, i) => qty[i] ? `${it[1]} (${it[2]}) x ${qty[i]}` : "").filter(Boolean);
+  if (!lines.length) return alert("Please add at least one item.");
+  const msg = `Order for Posonjit Store\n${lines.join("\n")}\n${summary()}\nName: ${$("name").value}\nAddress: ${$("addr").value}`;
+  window.open(`https://wa.me/${PHONE}?text=${encodeURIComponent(msg)}`, "_blank");
+}
+show();
+</script>
+</body>
+</html>
